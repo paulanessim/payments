@@ -63,7 +63,7 @@ More Details:
 """
 
 import json
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode
 from zoneinfo import ZoneInfo
 
 import frappe
@@ -164,6 +164,10 @@ class PayPalSettings(Document):
 		try:
 			res = make_post_request(url=url, data=params.encode("utf-8"))
 
+			# Hotfix for Frappe 15 NVP string parsing bug
+			if isinstance(res, str):
+				res = parse_qs(res)
+
 			if res["ACK"][0] == "Failure":
 				raise Exception
 
@@ -210,6 +214,10 @@ class PayPalSettings(Document):
 
 		params = urlencode(params)
 		response = make_post_request(url, data=params.encode("utf-8"))
+
+		# Hotfix for Frappe 15 NVP string parsing bug
+		if isinstance(response, str):
+			response = parse_qs(response)
 
 		if response.get("ACK")[0] != "Success":
 			create_request_log(response, service_name="PayPal", status="Failed")
@@ -274,6 +282,10 @@ def get_express_checkout_details(token):
 
 		response = make_post_request(url, data=params)
 
+		# Hotfix for Frappe 15 NVP string parsing bug
+		if isinstance(response, str):
+			response = parse_qs(response)
+
 		if response.get("ACK")[0] != "Success":
 			frappe.respond_as_web_page(
 				_("Something went wrong"),
@@ -319,6 +331,10 @@ def confirm_payment(token):
 		)
 
 		response = make_post_request(url, data=params)
+
+		# Hotfix for Frappe 15 NVP string parsing bug
+		if isinstance(response, str):
+			response = parse_qs(response)
 
 		if response.get("ACK")[0] == "Success":
 			update_integration_request_status(
@@ -387,6 +403,10 @@ def create_recurring_profile(token, payerid):
 
 		response = make_post_request(url, data=params)
 
+		# Hotfix for Frappe 15 NVP string parsing bug
+		if isinstance(response, str):
+			response = parse_qs(response)
+
 		if response.get("ACK")[0] == "Success":
 			update_integration_request_status(
 				token,
@@ -443,6 +463,10 @@ def manage_recurring_payment_profile_status(profile_id, action, args, url):
 	)
 
 	response = make_post_request(url, data=args)
+
+	# Hotfix for Frappe 15 NVP string parsing bug
+	if isinstance(response, str):
+		response = parse_qs(response)
 
 	# error code 11556 indicates profile is not in active state(or already cancelled)
 	# thus could not cancel the subscription.
@@ -505,6 +529,10 @@ def validate_ipn_request(data):
 
 	params = urlencode(params)
 	res = make_post_request(url=url, data=params.encode("utf-8"))
+
+	# Hotfix for Frappe 15 NVP string parsing bug
+	if isinstance(res, str):
+		res = parse_qs(res)
 
 	if res["ACK"][0] != "Success":
 		_throw()
